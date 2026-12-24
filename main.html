@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Un regalo para ti</title>
+<meta name="claude:search" content="Escena navideña 3D interactiva: un pino de noche bajo la nieve con luces cálidas y un solo regalo. Al tocar el regalo se abre, suena una cajita de música (Noche de paz) y aparece una carta de amor. Parecido a un árbol de Navidad virtual o tarjeta de Navidad animada.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0b1530;--snow:#eef3ff;--gold:#f4c46a;--paper:#fbf3e2;--ink:#4a2f2a;--wine:#9c2f3a;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--night:#0b1530;--snow:#eef3ff}}
+:root[data-theme="dark"]{--night:#0b1530;--snow:#eef3ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--night);overflow:hidden;font-family:'Fraunces',Georgia,serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hint{position:fixed;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--snow);font-family:'Caveat',cursive,sans-serif;font-size:28px;letter-spacing:.5px;pointer-events:none;transition:opacity .8s}
+#hint.off{opacity:0}
+#music{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff44;background:#ffffff14;color:var(--snow);font-size:20px;cursor:pointer;display:none}
+#music:focus-visible,#close:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#veil{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#050a1ccc;padding:20px;box-sizing:border-box;opacity:0;transition:opacity 1s}
+#veil.on{display:flex}#veil.show{opacity:1}
+#letter{position:relative;max-width:460px;width:100%;max-height:82vh;overflow-y:auto;background:var(--paper);color:var(--ink);border-radius:4px;padding:36px 32px 28px;box-shadow:0 20px 60px #000a;transform:rotate(-1deg) translateY(30px);transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+#veil.show #letter{transform:rotate(-1deg) translateY(0)}
+#letter h1{font-family:'Caveat',cursive,sans-serif;font-weight:700;font-size:38px;margin:0 0 14px;color:var(--wine)}
+#letter p{font-size:17px;line-height:1.7;margin:0 0 12px;opacity:0;animation:in 1.4s forwards}
+#letter .sign{font-family:'Caveat',cursive,sans-serif;font-size:30px;color:var(--wine);text-align:right;margin-top:18px}
+@keyframes in{to{opacity:1}}
+#close{display:block;margin:18px auto 0;background:none;border:1px solid var(--wine);color:var(--wine);border-radius:999px;padding:8px 22px;font:inherit;cursor:pointer;opacity:0;animation:in 1s forwards}
+@media (prefers-reduced-motion:reduce){#letter,#veil{transition:none}#letter p{animation-duration:.01s;animation-delay:0s!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">Toca el regalo</div>
+<button id="music" aria-label="Pausar o reanudar la música">♪</button>
+<div id="veil"><div id="letter" role="dialog" aria-label="Carta"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ====== EDITA AQUÍ TU CARTA ====== */
+const LETTER = {
+  title: "Mi amor,",
+  lines: [
+    "Hola amor feliz navidad ❤️ te deseo de todo corazón mucha felicidad y salud. Aunque este año no fue el mejor para nuestra relación y tuvimos que pasar por momentos muy difíciles quisiera decirte que te amo muchísimo y que eres la persona más importante en mi vida. Estoy arrepentido de todas las cosas malas que han pasado entre nosotros y de todas las veces que te hice sentir mal porque sinceramente una persona como tú no merece pasar por esas cosas. Si algo quisiera es que hoy puedas sentirte feliz y que por un momento dejes atrás todas las cosas tristes que has vivido este año.",
+    "Espero que esta navidad la puedas pasar muy bonito con tu familia y que puedas sentir todo el amor que mereces. Sé que este año fue muy complicado para ti por muchas cosas y sobre todo por la pérdida de tu abuelita y aunque sé que no hay palabras que puedan llenar ese vacío quiero que recuerdes que me tienes a mí amor. Siempre podrás contar conmigo para todo lo que necesites y aunque a veces no sepa cómo ayudarte o cómo hacerte sentir mejor quiero que sepas que mi intención siempre será estar a tu lado y acompañarte en los momentos buenos y también en los más difíciles.",
+    "Es otra navidad que pasamos juntos y no sabes lo feliz que me hace poder decir eso. A pesar de todas las dificultades de este año y de las veces que las cosas entre nosotros no salieron bien todavía tengo la esperanza de  que podamos compartir muchas navidades más. No sabes cuánto deseo que la vida y Dios nos permitan seguir juntos y que algún día podamos mirar atrás y recordar todo lo que vivimos y sentirnos orgullosos de haber superado tantas cosas. Me da tristeza pensar en todo lo malo que pasó este año pero al mismo tiempo me hace feliz saber que sigues siendo parte de mi vida y que todavía tengo la oportunidad de compartir momentos contigo..",
+    "Espero que hoy y siempre puedas sentirte feliz y orgullosa de todo lo que has hecho porque de verdad eres una mujer increíble. A veces no sé si te lo digo lo suficiente pero admiro muchísimo la persona que eres. Eres una mujer fuerte que dejó su casa y se fue lejos de sus padres para luchar por sus sueños y eso es algo que merece muchísimo orgullo. Sé que no ha sido fácil para ti y que muchas veces has tenido que ser fuerte incluso cuando no te sentías así pero quiero que nunca olvides lo valiosa que eres y todo lo que eres capaz de lograr.",
+    "Mi amor espero que sigas siendo esa mujer tan maravillosa y que puedas cumplir tu sueño de ser doctora y la mejor jejeje. Espero que consigas cada una de tus metas y que la vida te regale muchas cosas bonitas porque de verdad te las mereces. Quiero verte triunfar quiero verte feliz quiero verte cumplir todos esos sueños por los que tanto has luchado y espero poder estar a tu lado viendo cada uno de esos logros y sintiéndome orgulloso de ti.",
+    "Feliz navidad mi amor. Te amo muchísimo y aunque este año haya sido complicado y quizás no hayamos tenido la relación que ambos deseábamos quiero que sepas que todo lo que siento por ti es muy real. Gracias por ser parte de mi vida y por compartir otra navidad conmigo. Espero que hoy tu corazón pueda sentirse un poquito más feliz y que nunca te falten motivos para sonreír. Te amo y deseo de todo corazón que esta navidad sea bonita para ti y que el próximo año nos traiga muchas más razones para ser felices juntos ❤️"
+  ],
+  sign: "Con todo mi cariño, para mi esposita"
+};
+/* ================================== */
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1530);
+scene.fog = new THREE.Fog(0x0b1530, 14, 30);
+const camera = new THREE.PerspectiveCamera(45,1,0.1,100);
+
+scene.add(new THREE.HemisphereLight(0x8fa8ff, 0x1a2244, 0.7));
+const moon = new THREE.DirectionalLight(0xbcd0ff, 0.6); moon.position.set(-5,9,6); scene.add(moon);
+const warm = new THREE.PointLight(0xffc873, 1.2, 14); warm.position.set(0,6.5,0); scene.add(warm);
+
+const mat = (c,o={}) => new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.8},o));
+
+// Suelo nevado
+const ground = new THREE.Mesh(new THREE.CylinderGeometry(6,6.4,0.5,48), mat(0xe6eeff,{flatShading:false}));
+ground.position.y=-0.25; scene.add(ground);
+
+// Pino de capas (abeto nocturno)
+const tree = new THREE.Group(); scene.add(tree);
+const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,1,8), mat(0x4a2f22)); trunk.position.y=.5; tree.add(trunk);
+[[1.7,2.6],[2.9,2.1],[4.0,1.6],[5.05,1.1]].forEach(([y,r],i)=>{
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(r,2.3,7), mat(i%2?0x1d6b52:0x175a46));
+  cone.position.y=y; cone.rotation.y=i*.4; tree.add(cone);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(r*.62,1.1,7), mat(0xf4f8ff));
+  cap.position.y=y+.78; cap.rotation.y=i*.4; tree.add(cap);
+});
+
+// Estrella
+const sp = new THREE.Shape();
+for(let i=0;i<10;i++){const r=i%2?.22:.52,a=i*Math.PI/5+Math.PI/2;sp[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
+const sg = new THREE.ExtrudeGeometry(sp,{depth:.18,bevelEnabled:false}); sg.center();
+const star = new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:0xffd978})); star.position.y=6.65; tree.add(star);
+
+// Luces en espiral
+const bulbs=[], cols=[0xffd978,0xff8a7a,0xffffff,0x9fd8ff];
+for(let i=0;i<64;i++){
+  const t=i/64, y=.9+t*4.9, rad=Math.max(.35,2.55*(1-(y-.5)/6))+.12, a=t*Math.PI*10;
+  const b=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:cols[i%4]}));
+  b.position.set(Math.cos(a)*rad,y,Math.sin(a)*rad); b.userData.p=i; tree.add(b); bulbs.push(b);
+}
+
+// Nieve cayendo
+const N=500, pos=new Float32Array(N*3);
+for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*20;pos[i*3+1]=Math.random()*12;pos[i*3+2]=(Math.random()-.5)*20;}
+const sg2=new THREE.BufferGeometry(); sg2.setAttribute('position',new THREE.BufferAttribute(pos,3));
+scene.add(new THREE.Points(sg2,new THREE.PointsMaterial({color:0xffffff,size:.09,transparent:true,opacity:.85})));
+
+// El regalo (único)
+const gift=new THREE.Group(); gift.position.set(2.6,0,3.1); gift.rotation.y=-.5; scene.add(gift);
+const body=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.2,1.5),mat(0xa3303c,{flatShading:false})); body.position.y=.6; gift.add(body);
+const gold=mat(0xf0c060,{flatShading:false,metalness:.4,roughness:.4});
+const r1=new THREE.Mesh(new THREE.BoxGeometry(.28,1.21,1.52),gold); r1.position.y=.6; gift.add(r1);
+const lid=new THREE.Group(); lid.position.y=1.2; gift.add(lid);
+const lidBox=new THREE.Mesh(new THREE.BoxGeometry(1.65,.3,1.65),mat(0xb83a47,{flatShading:false})); lidBox.position.y=.15; lid.add(lidBox);
+const lr=new THREE.Mesh(new THREE.BoxGeometry(.28,.31,1.67),gold); lr.position.y=.15; lid.add(lr);
+const lr2=new THREE.Mesh(new THREE.BoxGeometry(1.67,.31,.28),gold); lr2.position.y=.15; lid.add(lr2);
+const r2=new THREE.Mesh(new THREE.BoxGeometry(1.52,1.21,.28),gold); r2.position.y=.6; gift.add(r2);
+[-1,1].forEach(s=>{const lo=new THREE.Mesh(new THREE.TorusGeometry(.26,.07,8,16),gold);lo.position.set(s*.26,.48,0);lo.rotation.y=Math.PI/2;lo.rotation.x=s*.5;lid.add(lo);});
+const glow=new THREE.PointLight(0xffd98a,0,6); glow.position.set(0,1.4,0); gift.add(glow);
+const hit=new THREE.Mesh(new THREE.SphereGeometry(1.5,8,8),new THREE.MeshBasicMaterial({visible:false})); hit.position.y=.8; gift.add(hit);
+
+// Cámara orbital con arrastre
+let ang=0, drag=0, down=null, t0=performance.now();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camera.userData.d=w/h<.8?19:13.5;}
+addEventListener('resize',resize); resize();
+canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};drag=0;});
+addEventListener('pointermove',e=>{if(!down)return;ang-=(e.clientX-down.x)*.006;drag+=Math.abs(e.clientX-down.x)+Math.abs(e.clientY-down.y);down={x:e.clientX,y:e.clientY};});
+const ray=new THREE.Raycaster(), m=new THREE.Vector2();
+canvas.addEventListener('pointerup',e=>{
+  down=null; if(drag>8||opened)return;
+  m.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+  ray.setFromCamera(m,camera);
+  if(ray.intersectObject(gift,true).length) openGift();
+});
+
+// Música: caja de música sintetizada (Noche de paz, dominio público)
+let ac, playing=false, timer, master;
+const F={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46};
+F.G4=392.0; F.C4=261.63;
+const NOCHE="G4 1.5,A4 .5,G4 1,E4 3,G4 1.5,A4 .5,G4 1,E4 3,D5 2,D5 1,B4 3,C5 2,C5 1,G4 3,A4 2,A4 1,C5 1.5,B4 .5,A4 1,G4 1.5,A4 .5,G4 1,E4 3,A4 2,A4 1,C5 1.5,B4 .5,A4 1,G4 1.5,A4 .5,G4 1,E4 3,D5 2,D5 1,F5 1.5,D5 .5,B4 1,C5 3,E5 3,C5 1,G4 1,E4 1,G4 1.5,F4 .5,D4 1,C4 3"
+  .split(',').map(s=>{const[n,b]=s.trim().split(' ');return[F[n],+b];});
+function note(f,when,dur){
+  [[1,.5],[2,.18],[3.01,.06]].forEach(([mul,g])=>{
+    const o=ac.createOscillator(),v=ac.createGain();
+    o.type='sine';o.frequency.value=f*mul;
+    v.gain.setValueAtTime(0,when);v.gain.linearRampToValueAtTime(g*.5,when+.01);
+    v.gain.exponentialRampToValueAtTime(.001,when+dur*1.6);
+    o.connect(v);v.connect(master);o.start(when);o.stop(when+dur*1.7);
+  });
+}
+function playSong(){
+  if(!playing)return;
+  let t=ac.currentTime+.1; const beat=.62;
+  NOCHE.forEach(([f,b])=>{note(f,t,b*beat);t+=b*beat;});
+  timer=setTimeout(playSong,(t-ac.currentTime+1.5)*1000);
+}
+function startMusic(){
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  if(!master){master=ac.createGain();master.gain.value=.7;master.connect(ac.destination);}
+  ac.resume(); playing=true; playSong();
+}
+const mb=document.getElementById('music');
+mb.onclick=()=>{ if(playing){playing=false;clearTimeout(timer);master.gain.value=0;mb.textContent='♪̸';mb.style.opacity=.6;}
+  else{master.gain.value=.7;mb.style.opacity=1;mb.textContent='♪';startMusic();} };
+
+// Abrir regalo + carta
+let opened=false, openT=0;
+function openGift(){
+  opened=true; openT=performance.now(); startMusic();
+  document.getElementById('hint').classList.add('off'); mb.style.display='block';
+  setTimeout(showLetter,1800);
+}
+function showLetter(){
+  const L=document.getElementById('letter');
+  L.innerHTML='<h1>'+LETTER.title+'</h1>'+LETTER.lines.map((t,i)=>'<p style="animation-delay:'+(.8+i*1.8)+'s">'+t+'</p>').join('')
+   +'<div class="sign" style="opacity:0;animation:in 1.4s '+(.8+LETTER.lines.length*1.8)+'s forwards">'+LETTER.sign+'</div><button id="close" style="animation-delay:'+(2+LETTER.lines.length*1.8)+'s">Cerrar</button>';
+  const v=document.getElementById('veil'); v.classList.add('on'); requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.add('show')));
+  document.getElementById('close').onclick=()=>{v.classList.remove('show');setTimeout(()=>v.classList.remove('on'),1000);};
+}
+
+function frame(now){
+  const t=(now-t0)/1000;
+  const a=ang+Math.sin(t*.25)*.3, d=camera.userData.d;
+  camera.position.set(Math.sin(a)*d,5.2,Math.cos(a)*d); camera.lookAt(0,2.7,0);
+  bulbs.forEach(b=>{const s=.75+.45*Math.sin(t*2.2+b.userData.p*.9);b.scale.setScalar(s);});
+  star.rotation.y=t*.8; warm.intensity=1.1+.25*Math.sin(t*3);
+  const p=sg2.attributes.position;
+  for(let i=0;i<N;i++){let y=p.getY(i)-.012-(i%5)*.002;if(y<0)y=12;p.setY(i,y);p.setX(i,p.getX(i)+Math.sin(t+i)*.002);}
+  p.needsUpdate=true;
+  if(!opened){gift.position.y=Math.sin(t*2)*.06;gift.rotation.z=Math.sin(t*1.5)*.02;}
+  else{const k=Math.min((now-openT)/1500,1),e=1-Math.pow(1-k,3);
+    lid.position.y=1.2+e*1.6;lid.rotation.z=e*.7;lid.rotation.x=e*.2;glow.intensity=e*3;}
+  renderer.render(scene,camera); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
