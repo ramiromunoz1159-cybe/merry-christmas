@@ -71,14 +71,43 @@ const mat = (c,o={}) => new THREE.MeshStandardMaterial(Object.assign({color:c,fl
 const ground = new THREE.Mesh(new THREE.CylinderGeometry(6,6.4,0.5,48), mat(0xe6eeff,{flatShading:false}));
 ground.position.y=-0.25; scene.add(ground);
 
-// Pino de capas (abeto nocturno)
+// Pino navideño: abeto estilizado con capas densas, puntas elegantes y nieve sutil
 const tree = new THREE.Group(); scene.add(tree);
-const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,1,8), mat(0x4a2f22)); trunk.position.y=.5; tree.add(trunk);
-[[1.7,2.6],[2.9,2.1],[4.0,1.6],[5.05,1.1]].forEach(([y,r],i)=>{
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(r,2.3,7), mat(i%2?0x1d6b52:0x175a46));
-  cone.position.y=y; cone.rotation.y=i*.4; tree.add(cone);
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(r*.62,1.1,7), mat(0xf4f8ff));
-  cap.position.y=y+.78; cap.rotation.y=i*.4; tree.add(cap);
+const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.28,.4,1.15,12), mat(0x493022)); trunk.position.y=.52; tree.add(trunk);
+
+// Follaje de tonos profundos. Las capas se solapan para formar una silueta más natural.
+const foliageMats = [
+  mat(0x0d4938,{flatShading:false,roughness:.92}),
+  mat(0x145640,{flatShading:false,roughness:.9}),
+  mat(0x176448,{flatShading:false,roughness:.88})
+];
+const tiers = [
+  {y:1.55,r:2.45,h:2.65},
+  {y:2.45,r:2.12,h:2.55},
+  {y:3.35,r:1.78,h:2.35},
+  {y:4.22,r:1.45,h:2.12},
+  {y:5.02,r:1.12,h:1.88},
+  {y:5.72,r:.78,h:1.55}
+];
+tiers.forEach((tier,i)=>{
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(tier.r,tier.h,24,1),
+    foliageMats[i%foliageMats.length]
+  );
+  cone.position.y=tier.y;
+  cone.rotation.y=i*.23;
+  tree.add(cone);
+
+  // Delicada línea de nieve en el borde superior de cada nivel
+  const snow = new THREE.Mesh(
+    new THREE.ConeGeometry(tier.r*.48,.62,24,1),
+    mat(0xe8f0f6,{flatShading:false,roughness:1})
+  );
+  snow.position.y=tier.y+tier.h*.23;
+  snow.rotation.y=i*.23+.08;
+  snow.material.transparent=true;
+  snow.material.opacity=.78;
+  tree.add(snow);
 });
 
 // Estrella
